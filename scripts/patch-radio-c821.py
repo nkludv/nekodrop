@@ -25,9 +25,24 @@ def replace_once(path: pathlib.Path, old: str, new: str) -> None:
 if len(sys.argv) != 2:
     raise SystemExit("usage: patch-radio-c821.py <winawdl-root>")
 
-root = pathlib.Path(sys.argv[1]) / "upstream" / "devourer"
+winawdl = pathlib.Path(sys.argv[1])
+root = winawdl / "upstream" / "devourer"
 cmake = root / "CMakeLists.txt"
 transport = root / "src" / "PcieTransport.cpp"
+radio_cmake = winawdl / "radio" / "CMakeLists.txt"
+
+# winawdl intentionally turns every Jaguar chip off and then enables only the
+# ones Nekodrop has shipped.  The devourer edits below are ineffective until
+# this top-level cache flag is enabled too.
+replace_once(
+    radio_cmake,
+    "# 8822CE (Jaguar3, chip-id 0x13) on the same 88xx BD ring plane.\n"
+    "set(DEVOURER_JAGUAR3_8822C ON CACHE BOOL \"\" FORCE)",
+    "# RTL8821CE (Jaguar2, chip-id 0x09) uses the same Windows 88xx BD plane.\n"
+    "set(DEVOURER_JAGUAR2_8821C ON CACHE BOOL \"\" FORCE)\n"
+    "# 8822CE (Jaguar3, chip-id 0x13) on the same 88xx BD ring plane.\n"
+    "set(DEVOURER_JAGUAR3_8822C ON CACHE BOOL \"\" FORCE)",
+)
 
 replace_once(
     cmake,
