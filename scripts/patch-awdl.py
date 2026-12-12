@@ -41,6 +41,21 @@ def patch_once(path: pathlib.Path, marker: str, old: str, new: str, label: str) 
     print(f'{path.name}: {label}')
 
 
+# RTL8821CE needs about 47 seconds for the first Jaguar2 firmware, PHY table
+# and IQK bring-up.  The service starts awdld once the radio pipe exists, so
+# the stock 10-second hello wait disconnects before the radio can send HELLO.
+# This remains harmless for cards that greet immediately.
+radio_client_c = root / 'awdl' / 'win' / 'radio_client.c'
+patch_once(
+    radio_client_c,
+    'nekodrop (#rtl8821ce hello wait)',
+    '#define HELLO_TIMEOUT_MS 10000\n',
+    '/* nekodrop (#rtl8821ce hello wait): Jaguar2 first bring-up takes ~47 s. */\n'
+    '#define HELLO_TIMEOUT_MS 60000\n',
+    'radio HELLO wait for RTL8821CE bring-up',
+)
+
+
 # 1. host_if.c: retry CreateAdapter while previous awdld adapter is closing (#30)
 host_if_c = root / 'awdl' / 'win' / 'host_if.c'
 patch_once(
