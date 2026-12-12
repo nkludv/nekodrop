@@ -31,6 +31,12 @@ if ($LASTEXITCODE -ne 0) { throw 'RTL USB radio patch failed' }
 & python -I "$PSScriptRoot\patch-radio-c822.py" $winawdl
 if ($LASTEXITCODE -ne 0) { throw 'RTL8822CE patch failed' }
 
+# RTL8821CE (10EC:C821): enable its upstream Jaguar2 PCIe path over the
+# Windows-safe 88xx DMA plane added for RTL8822CE. Hardware validation stays
+# deliberately separate from this build-only port.
+& python -I "$PSScriptRoot\patch-radio-c821.py" $winawdl
+if ($LASTEXITCODE -ne 0) { throw 'RTL8821CE patch failed' }
+
 $vcpkgCandidates = New-Object System.Collections.Generic.List[string]
 foreach ($c in $env:VCPKG_ROOT, $env:VCPKG_INSTALLATION_ROOT, 'C:\vcpkg') {
   if ($c) { $vcpkgCandidates.Add($c) }

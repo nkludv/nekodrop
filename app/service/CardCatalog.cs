@@ -163,6 +163,12 @@ public static class CardCatalog
         new AdapterProfile("10EC", "C822", "Realtek", "RTL8822CE (experimental)", ChipKind.Rtl8852,
             Rtl8852Caps,
             ProxyInf, ProxyService, ProxyProvider, ["Realtek", "Microsoft"], Active: true),
+        // RTL8821CE (10EC:C821): Jaguar2, 1T1R / 80 MHz on the same 88xx BD
+        // ring plane. The Windows DMA bridge is an experimental port, so it is
+        // deliberately On-Demand only until it has hardware transfer results.
+        new AdapterProfile("10EC", "C821", "Realtek", "RTL8821CE (experimental)", ChipKind.Rtl8852,
+            Rtl8852Caps,
+            ProxyInf, ProxyService, ProxyProvider, ["Realtek", "Microsoft"], Active: true),
         new AdapterProfile("10EC", "B852", "Realtek", "RTL8852BE", ChipKind.Rtl8852,
             Rtl8852Caps,
             ProxyInf, ProxyService, ProxyProvider, ["Realtek"], Active: true),
@@ -368,6 +374,7 @@ public static class CardCatalog
         new("be200", "Intel BE200 (experimental)", "8086", ChipKind.Iwx, Be200Caps, IntelProviders),
         new("rtl8852ce", "Realtek RTL8852CE", "10EC", ChipKind.Rtl8852, RealtekCaps, ["Realtek"]),
         new("rtl8852be", "Realtek RTL8852BE", "10EC", ChipKind.Rtl8852, RealtekCaps, ["Realtek"]),
+        new("rtl8821ce", "Realtek RTL8821CE (experimental)", "10EC", ChipKind.Rtl8852, Rtl8852Caps, ["Realtek", "Microsoft"]),
         new("rtl8922ae", "Realtek RTL8922AE", "10EC", ChipKind.Rtw89, Rtw89Caps, ["Realtek"]),
         new("mt7902", "MediaTek MT7902", "14C3", ChipKind.Mt7902, MediaTekCaps, MediaTekProviders),
         new("mt7925", "MediaTek MT7925", "14C3", ChipKind.Mt7925, Mt7925Caps, MediaTekProviders),
@@ -453,11 +460,11 @@ public static class CardCatalog
               "chip start channels");
 
         // The Intel IDs checked below, plus the Ma AX211 (7E40), BE200, RTL8852CE, RTL8852BE (B852/B85B),
-        // RTL8922AE, MT7902, MT7925 and its RZ717 ID (#195), four MT7922/MT7921 IDs, three MT7927 IDs
-        // and the RTL8832CU USB adapter: 36 active profiles.
+        // RTL8922AE, RTL8821CE, MT7902, MT7925 and its RZ717 ID (#195), four MT7922/MT7921 IDs, three MT7927 IDs
+        // and the RTL8832CU USB adapter: 37 active profiles.
         string[] intel = ["43F0", "A0F0", "02F0", "06F0", "34F0", "3DF0", "4DF0",
                           "2723", "2725", "7A70", "7AF0", "51F0", "51F1", "54F0", "7F70", "7740", "A840", "7E40", "E440"];
-        Check(ActiveProfiles.Count == intel.Length + 17, $"{ActiveProfiles.Count} active profiles, expected {intel.Length + 17}");
+        Check(ActiveProfiles.Count == intel.Length + 18, $"{ActiveProfiles.Count} active profiles, expected {intel.Length + 18}");
         Check(AllProfiles.Count == ActiveProfiles.Count, $"{AllProfiles.Count} total profiles, expected {ActiveProfiles.Count}");
         foreach (var dev in intel)
         {
@@ -573,6 +580,23 @@ public static class CardCatalog
             Check(!IsVendorProviderMatch(r822, "Intel"), "Intel provider matched as 10EC:C822's");
             Check(!IsVendorProviderMatch(r822, "winairdrop project"), "proxy provider matched as 10EC:C822's");
         }
+        const string rtl8821 = "PCI\\VEN_10EC&DEV_C821&SUBSYS_C82110EC&REV_00\\4&1";
+        var r821 = MatchActive(rtl8821);
+        if (r821 is null) fail.Add("10EC:C821 is not active");
+        else
+        {
+            Check(Classify(rtl8821) == r821, "10EC:C821 Classify and MatchActive disagree");
+            Check(MatchActive("pci\\ven_10ec&dev_c821") == r821, "lower-case 10EC:C821 not taken");
+            Check(r821.HardwareId == "PCI\\VEN_10EC&DEV_C821", $"10EC:C821 hardware ID {r821.HardwareId}");
+            Check(r821.VendorName == "Realtek" && r821.Chip == ChipKind.Rtl8852 &&
+                  r821.FamilyName == "RTL8821CE (experimental)", "10EC:C821 backend/profile");
+            Check(!r821.Capabilities.SupportsConcurrentWifi && r821.Capabilities.MinBarBytes == 0x10000,
+                  "10EC:C821 capabilities");
+            Check(EffectiveMode(NetMode.Concurrent, r821.Capabilities) == NetMode.OnDemand,
+                  "10EC:C821 Concurrent not forced to OnDemand");
+            Check(IsVendorProviderMatch(r821, "Realtek Semiconductor Corp.") &&
+                  IsVendorProviderMatch(r821, "Microsoft"), "10EC:C821 providers");
+        }
         foreach (var dev in new[] { "B852", "B85B" })
         {
             var id = $"PCI\\VEN_10EC&DEV_{dev}&SUBSYS_54711A3B&REV_00\\4&1";
@@ -586,6 +610,8 @@ public static class CardCatalog
         }
         Check(ManualProfile(@"PCI\VEN_10EC&DEV_B852", "rtl8852be") is { Chip: ChipKind.Rtl8852, RadioFamily: null },
               "manual rtl8852be profile");
+        Check(ManualProfile(@"PCI\VEN_10EC&DEV_C821", "rtl8821ce") is { Chip: ChipKind.Rtl8852, RadioFamily: null },
+              "manual rtl8821ce profile");
 
         // Radio launch planning for Intel (Iwx) and Realtek (Devourer).
         static bool SameLaunch(RadioLaunch got, string exe, params string[] args) =>

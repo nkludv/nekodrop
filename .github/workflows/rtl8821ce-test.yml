@@ -1,0 +1,11 @@
+name: RTL8821CE test installer
+
+on:
+  push:
+    branches:
+      - codex/rtl8821ce-test
+
+jobs:
+  installer:
+    uses: ./.github/workflows/build.yml
+    secrets: inherit

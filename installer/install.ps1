@@ -79,7 +79,7 @@ $WifiChips = @{
   '10EC:8922' = @('supported-rtw89', 'Realtek RTL8922AE')
   '10EC:C822' = @('supported-rtl', 'Realtek RTL8822CE (experimental)')
   '10EC:B822' = @('rtl', 'Realtek RTL8822BE')
-  '10EC:C821' = @('rtl', 'Realtek RTL8821CE')
+  '10EC:C821' = @('supported-rtl', 'Realtek RTL8821CE (experimental)')
   '10EC:D723' = @('rtl', 'Realtek RTL8723DE')
   '10EC:B723' = @('rtl', 'Realtek RTL8723BE')
   # MediaTek, also sold as AMD RZ6xx/RZ7xx (Linux mt76).
